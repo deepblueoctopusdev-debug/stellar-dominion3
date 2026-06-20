@@ -60,6 +60,9 @@ import {
   empireValues,
   playerCurrency,
   currencyTransactions,
+  forumThreads,
+  forumReplies,
+  realmServers,
   type User,
   type UpsertUser,
   type PlayerState,
@@ -2592,6 +2595,63 @@ export class DatabaseStorage implements IStorage {
 
   async getEmpireRankings(): Promise<any[]> {
     return db.select().from(empireValues).orderBy(desc(empireValues.totalValue)).limit(100);
+  }
+
+  // Forum operations
+  async getForumThreads(category?: string): Promise<any[]> {
+    if (category && category !== "all") {
+      return db.select().from(forumThreads).where(eq(forumThreads.category, category)).orderBy(desc(forumThreads.pinned), desc(forumThreads.lastReplyAt ?? forumThreads.createdAt));
+    }
+    return db.select().from(forumThreads).orderBy(desc(forumThreads.pinned), desc(forumThreads.lastReplyAt ?? forumThreads.createdAt));
+  }
+
+  async getForumThread(threadId: string): Promise<any | null> {
+    const [thread] = await db.select().from(forumThreads).where(eq(forumThreads.id, threadId));
+    return thread || null;
+  }
+
+  async createForumThread(data: { title: string; category: string; authorId: string; authorName: string; content: string }): Promise<any> {
+    const [thread] = await db.insert(forumThreads).values(data).returning();
+    return thread;
+  }
+
+  async getForumReplies(threadId: string): Promise<any[]> {
+    return db.select().from(forumReplies).where(eq(forumReplies.threadId, threadId)).orderBy(forumReplies.createdAt);
+  }
+
+  async createForumReply(data: { threadId: string; authorId: string; authorName: string; content: string }): Promise<any> {
+    const [reply] = await db.insert(forumReplies).values(data).returning();
+    await db.update(forumThreads).set({ replyCount: sql`${forumThreads.replyCount} + 1`, lastReplyAt: new Date(), updatedAt: new Date() }).where(eq(forumThreads.id, data.threadId));
+    return reply;
+  }
+
+  async deleteForumThread(threadId: string): Promise<boolean> {
+    const result = await db.delete(forumThreads).where(eq(forumThreads.id, threadId));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async deleteAllForumThreads(): Promise<void> {
+    await db.delete(forumReplies);
+    await db.delete(forumThreads);
+  }
+
+  // Realm operations
+  async getRealmServers(): Promise<any[]> {
+    return db.select().from(realmServers).orderBy(realmServers.name);
+  }
+
+  async getRealmServer(slug: string): Promise<any | null> {
+    const [realm] = await db.select().from(realmServers).where(eq(realmServers.slug, slug));
+    return realm || null;
+  }
+
+  async createRealmServer(data: { name: string; slug: string; description: string; region: string; maxPlayers: number; color: string; bonusDescription: string; bonusMultiplier: number }): Promise<any> {
+    const [realm] = await db.insert(realmServers).values(data).returning();
+    return realm;
+  }
+
+  async updateRealmPlayerCount(slug: string, delta: number): Promise<void> {
+    await db.update(realmServers).set({ currentPlayers: sql`GREATEST(0, ${realmServers.currentPlayers} + ${delta})`, updatedAt: new Date() }).where(eq(realmServers.slug, slug));
   }
 }
 export const storage = new DatabaseStorage();
