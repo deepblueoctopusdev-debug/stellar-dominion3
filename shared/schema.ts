@@ -2018,3 +2018,55 @@ export const ogameCatalogEntries = pgTable("ogame_catalog_entries", {
 export type OgameCatalogEntry = typeof ogameCatalogEntries.$inferSelect;
 export const insertOgameCatalogEntrySchema = createInsertSchema(ogameCatalogEntries).omit({ createdAt: true, updatedAt: true });
 export type InsertOgameCatalogEntry = z.infer<typeof insertOgameCatalogEntrySchema>;
+
+export const forumThreads = pgTable("forum_threads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  category: varchar("category").notNull().default("General"),
+  authorId: varchar("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  authorName: varchar("author_name").notNull().default("Commander"),
+  content: text("content").notNull(),
+  replyCount: integer("reply_count").notNull().default(0),
+  pinned: boolean("pinned").notNull().default(false),
+  locked: boolean("locked").notNull().default(false),
+  lastReplyAt: timestamp("last_reply_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type ForumThread = typeof forumThreads.$inferSelect;
+export const insertForumThreadSchema = createInsertSchema(forumThreads).omit({ createdAt: true, updatedAt: true });
+export type InsertForumThread = z.infer<typeof insertForumThreadSchema>;
+
+export const forumReplies = pgTable("forum_replies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  threadId: varchar("thread_id").notNull().references(() => forumThreads.id, { onDelete: "cascade" }),
+  authorId: varchar("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  authorName: varchar("author_name").notNull().default("Commander"),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type ForumReply = typeof forumReplies.$inferSelect;
+export const insertForumReplySchema = createInsertSchema(forumReplies).omit({ createdAt: true });
+export type InsertForumReply = z.infer<typeof insertForumReplySchema>;
+
+export const realmServers = pgTable("realm_servers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  slug: varchar("slug").unique().notNull(),
+  description: text("description").notNull().default(""),
+  region: varchar("region").notNull().default("global"),
+  maxPlayers: integer("max_players").notNull().default(10000),
+  currentPlayers: integer("current_players").notNull().default(0),
+  status: varchar("status").notNull().default("active"),
+  color: varchar("color").notNull().default("#6366f1"),
+  bonusDescription: varchar("bonus_description").notNull().default(""),
+  bonusMultiplier: real("bonus_multiplier").notNull().default(1.0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type RealmServer = typeof realmServers.$inferSelect;
+export const insertRealmServerSchema = createInsertSchema(realmServers).omit({ createdAt: true, updatedAt: true });
+export type InsertRealmServer = z.infer<typeof insertRealmServerSchema>;

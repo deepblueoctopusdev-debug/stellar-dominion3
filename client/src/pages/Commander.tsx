@@ -323,10 +323,6 @@ export default function Commander() {
    const classData = CLASSES[selectedClass] || CLASSES.admiral;
    const subClassData = selectedSubClass !== "none" ? SUBCLASSES[selectedSubClass as SubClassId] : null;
 
-  if (!commander?.stats || !commander?.equipment || !commander?.inventory) {
-    return <GameLayout><div className="text-center py-12">Loading commander data...</div></GameLayout>;
-  }
-
    const { data: talentTreeData, isLoading: talentTreeLoading } = useQuery<CommanderTalentTreeResponse>({
       queryKey: ["/api/commander/talent/tree"],
       queryFn: async () => {
@@ -502,6 +498,10 @@ export default function Commander() {
          setCommanderIdentity(profileRace as RaceId, profileClass as ClassId, resolvedSubClass as SubClassId | null);
       }
    }, [commanderProfileData?.profile]);
+
+   if (!commander?.stats || !commander?.equipment || !commander?.inventory) {
+     return <GameLayout><div className="text-center py-12">Loading commander data...</div></GameLayout>;
+   }
 
    const talentNodesByBranch = (talentTreeData?.tree?.nodes || []).reduce<Record<string, CommanderTalentNode[]>>((acc, node) => {
       if (!acc[node.branch]) {
